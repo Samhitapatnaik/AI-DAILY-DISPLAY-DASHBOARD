@@ -4,7 +4,6 @@ import User from "@/app/models/user";
 
 export async function GET() {
   try {
-    // Get logged-in app user from JWT
     const user = await getUserFromToken();
 
     if (!user) {
@@ -14,10 +13,8 @@ export async function GET() {
       );
     }
 
-    // Connect to MongoDB
     await connectDB();
 
-    // Find the logged-in user
     const dbUser = await User.findById(user.userId);
 
     if (!dbUser) {
@@ -27,7 +24,6 @@ export async function GET() {
       );
     }
 
-    // Check whether Gmail is connected
     if (dbUser.google?.email) {
       return Response.json({
         connected: true,
@@ -39,6 +35,7 @@ export async function GET() {
       connected: false,
       email: null,
     });
+
   } catch (error) {
     console.error("Google status error:", error);
 

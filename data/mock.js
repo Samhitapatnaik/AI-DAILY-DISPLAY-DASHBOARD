@@ -5,10 +5,30 @@ export const briefing = {
 };
 
 export const stats = [
-  { label: "Tasks due today", value: "5", trend: "2 completed", tone: "green" },
-  { label: "Unread digest", value: "12", trend: "4 need reply", tone: "amber" },
-  { label: "Deep work logged", value: "3.2h", trend: "yesterday 2.1h", tone: "green" },
-  { label: "Open blockers", value: "1", trend: "since Tuesday", tone: "red" },
+  {
+    label: "Emails received today",
+    value: "—",
+    trend: "Gmail data will appear here",
+    tone: "blue",
+  },
+  {
+    label: "Tasks",
+    value: "—",
+    trend: "Your personal tasks",
+    tone: "green",
+  },
+  {
+    label: "Calendar events today",
+    value: "—",
+    trend: "Connect Calendar",
+    tone: "blue",
+  },
+  {
+    label: "Important items",
+    value: "—",
+    trend: "Needs your attention",
+    tone: "amber",
+  },
 ];
 
 export const schedule = [

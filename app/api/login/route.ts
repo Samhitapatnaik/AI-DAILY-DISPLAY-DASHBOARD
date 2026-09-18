@@ -6,8 +6,7 @@ import User from "@/app/models/user";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    console.log("Login Body" , body);
-
+   
 const { gmail, password } = body;
     await connectDB();
     const user = await User.findOne({ gmail });
