@@ -18,8 +18,9 @@ export default function ProfileMenu({ name, email, align = "bottom", trigger }) 
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function handleLogout() {
+  async function handleLogout() {
     try {
+      await fetch("/api/logout", { method: "POST" });
       localStorage.removeItem("compass_user");
     } catch (e) {
       // ignore

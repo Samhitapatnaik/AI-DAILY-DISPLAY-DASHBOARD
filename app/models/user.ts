@@ -5,9 +5,26 @@ interface IUser {
   gmail: string;
   password: string;
 
-  google?:{
-    email?:string;
-    refreshToken?:string;
+  google?: {
+    email?: string;
+    refreshToken?: string;
+    calendarConnected?: boolean;
+    calendarEmail?: string;
+  };
+
+  github?: {
+    username?: string;
+    accessToken?: string;
+    connected?: boolean;
+    profileUrl?: string;
+  };
+
+  notion?: {
+    workspaceName?: string;
+    workspaceIcon?: string;
+    botId?: string;
+    accessToken?: string;
+    connected?: boolean;
   };
 }
 
@@ -21,6 +38,7 @@ const userSchema = new mongoose.Schema<IUser>(
     gmail: {
       type: String,
       required: true,
+      unique: true,       // unique index — enforced at DB level, backs 11000 error
     },
 
     password: {
@@ -28,12 +46,54 @@ const userSchema = new mongoose.Schema<IUser>(
       required: true,
     },
 
-    google:{
-      email:{
-        type:String,
-      },
-       refreshToken: {
+    google: {
+      email: {
         type: String,
+      },
+      refreshToken: {
+        type: String,
+      },
+      calendarConnected: {
+        type: Boolean,
+        default: false,
+      },
+      calendarEmail: {
+        type: String,
+      },
+    },
+
+    github: {
+      username: {
+        type: String,
+      },
+      accessToken: {
+        type: String,
+      },
+      connected: {
+        type: Boolean,
+        default: false,
+      },
+      profileUrl: {
+        type: String,
+      },
+    },
+
+    notion: {
+      workspaceName: {
+        type: String,
+      },
+      workspaceIcon: {
+        type: String,
+      },
+      botId: {
+        type: String,
+      },
+      accessToken: {
+        type: String,
+      },
+      connected: {
+        type: Boolean,
+        default: false,
       },
     },
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   LogOut,
@@ -18,6 +18,31 @@ import ToggleRow from "@/components/ToggleRow";
 
 export default function SettingsPage() {
   const router = useRouter();
+
+  const [userProfile, setUserProfile] = useState({
+    name: "",
+    gmail: "",
+  });
+
+  useEffect(() => {
+    async function fetchProfile() {
+      try {
+        const response = await fetch("/api/profile");
+        if (response.ok) {
+          const data = await response.json();
+          if (data.user) {
+            setUserProfile({
+              name: data.user.name,
+              gmail: data.user.gmail,
+            });
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load profile in Settings:", err);
+      }
+    }
+    fetchProfile();
+  }, []);
 
   const [notifications, setNotifications] = useState({
     critical: true,
@@ -111,16 +136,24 @@ export default function SettingsPage() {
 
           <div className="flex items-center gap-3 mb-5 p-3 rounded-[9px] bg-surface2 border border-border">
             <div className="w-11 h-11 rounded-full bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center text-[12px] text-white font-medium shrink-0">
-              SP
+              {userProfile.name
+                ? userProfile.name
+                    .split(" ")
+                    .map((n) => n[0])
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase()
+                : "—"}
             </div>
 
             <div className="min-w-0">
               <p className="text-[13px] text-ink font-medium truncate">
-                Samhita Patnaik
+                {userProfile.name || "Loading..."}
               </p>
 
               <p className="text-[11px] text-faint truncate">
-                samhita.dev
+                {userProfile.gmail || ""}
               </p>
             </div>
           </div>
@@ -131,7 +164,22 @@ export default function SettingsPage() {
             </span>
 
             <input
-              defaultValue="Samhita"
+              readOnly
+              value={userProfile.name || ""}
+              placeholder="Your name"
+              className="mt-1.5 w-full bg-surface2 border border-border rounded-[7px] px-3 py-2 text-[13px] text-ink focus:border-accent-blue outline-none transition-colors"
+            />
+          </label>
+
+          <label className="block mb-4">
+            <span className="text-[12px] text-muted">
+              Email
+            </span>
+
+            <input
+              readOnly
+              value={userProfile.gmail || ""}
+              placeholder="Your email"
               className="mt-1.5 w-full bg-surface2 border border-border rounded-[7px] px-3 py-2 text-[13px] text-ink focus:border-accent-blue outline-none transition-colors"
             />
           </label>

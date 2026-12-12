@@ -1,16 +1,19 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import StatCard from "@/components/StatCard";
+import { getClientCache, setClientCache } from "@/app/lib/clientCache";
+
+const GMAIL_CACHE_KEY = "/api/google/gmail/stats";
 
 export default function GmailStatsCard() {
-  const [count, setCount] = useState(null);
+  const cached = getClientCache(GMAIL_CACHE_KEY);
+  const [count, setCount] = useState(cached !== null ? cached : null);
 
   useEffect(() => {
     async function fetchGmailStats() {
       try {
-        const response = await fetch("/api/google/gmail/stats", {
+        const response = await fetch(GMAIL_CACHE_KEY, {
           cache: "no-store",
         });
 
@@ -18,19 +21,19 @@ export default function GmailStatsCard() {
 
         if (response.ok) {
           setCount(data.count);
+          setClientCache(GMAIL_CACHE_KEY, data.count);
         }
       } catch (error) {
         console.error("Failed to fetch Gmail stats:", error);
       }
     }
 
-    // Fetch immediately when the component loads.
+    // Revalidate in background immediately
     fetchGmailStats();
 
-    // Then check for new emails every 2 minutes.
+    // Then check for new emails every 2 minutes
     const interval = setInterval(fetchGmailStats, 120000);
 
-    // Clear interval when component unmounts.
     return () => clearInterval(interval);
   }, []);
 

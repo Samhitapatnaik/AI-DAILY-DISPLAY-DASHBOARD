@@ -16,39 +16,67 @@ import { integrationsList } from "@/data/mock";
 export default function IntegrationsPage() {
   const [integrations, setIntegrations] = useState(integrationsList);
 
-  // Check real Gmail connection from backend
+  // Check real Gmail, Calendar, GitHub & Notion connections from backend
   useEffect(() => {
-    async function checkGmailStatus() {
+    async function checkIntegrations() {
       try {
-        const response = await fetch("/api/google/status");
+        const res = await fetch("/api/integrations/status", {
+          cache: "no-store",
+        });
+        const data = res.ok ? await res.json() : {};
 
-        if (!response.ok) {
-          return;
-        }
-
-        const data = await response.json();
+        const gmailData = data.gmail || { connected: false };
+        const calData = data.calendar || { connected: false };
+        const githubData = data.github || { connected: false };
+        const notionData = data.notion || { connected: false };
 
         setIntegrations((prev) =>
-          prev.map((item) =>
-            item.name === "Gmail"
-              ? {
-                  ...item,
-                  status: data.connected
-                    ? "connected"
-                    : "disconnected",
-                  lastSync: data.connected
-                    ? data.email
-                    : "Never connected",
-                }
-              : item
-          )
+          prev.map((item) => {
+            if (item.name === "Gmail") {
+              return {
+                ...item,
+                status: gmailData.connected ? "connected" : "disconnected",
+                lastSync: gmailData.connected
+                  ? gmailData.email || "Connected"
+                  : "Never connected",
+              };
+            }
+            if (item.name === "Google Calendar") {
+              return {
+                ...item,
+                status: calData.connected ? "connected" : "disconnected",
+                lastSync: calData.connected
+                  ? calData.email || "Connected"
+                  : "Never connected",
+              };
+            }
+            if (item.name === "GitHub") {
+              return {
+                ...item,
+                status: githubData.connected ? "connected" : "disconnected",
+                lastSync: githubData.connected
+                  ? `@${githubData.username}`
+                  : "Never connected",
+              };
+            }
+            if (item.name === "Notion") {
+              return {
+                ...item,
+                status: notionData.connected ? "connected" : "disconnected",
+                lastSync: notionData.connected
+                  ? `${notionData.workspaceName}`
+                  : "Never connected",
+              };
+            }
+            return item;
+          })
         );
       } catch (error) {
-        console.error("Failed to check Gmail status:", error);
+        console.error("Failed to check integrations status:", error);
       }
     }
 
-    checkGmailStatus();
+    checkIntegrations();
   }, []);
 
   const connectedCount = integrations.filter(
@@ -56,8 +84,18 @@ export default function IntegrationsPage() {
   ).length;
 
   function handleConnect(name) {
-    if (name === "Gmail") {
+    if (name === "Gmail" || name === "Google Calendar") {
       window.location.href = "/api/google/auth";
+      return;
+    }
+
+    if (name === "GitHub") {
+      window.location.href = "/api/github/auth";
+      return;
+    }
+
+    if (name === "Notion") {
+      window.location.href = "/api/notion/auth";
       return;
     }
 

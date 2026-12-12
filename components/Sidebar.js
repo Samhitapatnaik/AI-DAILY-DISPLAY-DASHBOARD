@@ -50,8 +50,20 @@ const NAV_ITEMS = [
   },
 ];
 
-export default function Sidebar({ open, onClose }) {
+export default function Sidebar({ open, onClose, user }) {
   const pathname = usePathname();
+
+  const userName = user?.name || "";
+  const userEmail = user?.gmail || "";
+  const initials = userName
+    ? userName
+        .split(" ")
+        .map((n) => n[0])
+        .filter(Boolean)
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "—";
 
   return (
     <>
@@ -204,8 +216,8 @@ export default function Sidebar({ open, onClose }) {
         {/* ───────────────── Profile ───────────────── */}
         <div className="px-4 py-4 border-t border-border">
           <ProfileMenu
-            name="Samhita"
-            email="samhita@gmail.com"
+            name={userName}
+            email={userEmail}
             align="top"
             trigger={
               <>
@@ -215,16 +227,16 @@ export default function Sidebar({ open, onClose }) {
                   flex items-center justify-center
                   text-[12px] text-white font-medium shrink-0"
                 >
-                  SP
+                  {initials}
                 </div>
 
                 <div className="leading-tight min-w-0">
                   <p className="text-[13px] text-ink truncate">
-                    Samhita
+                    {userName || "Loading..."}
                   </p>
 
                   <p className="text-[11px] text-faint truncate">
-                    samhita@gmail.com
+                    {userEmail || "Account"}
                   </p>
                 </div>
               </>

@@ -34,14 +34,15 @@ export async function GET() {
     process.env.GOOGLE_REDIRECT_URI
   );
 
-  // 5. Generate Google permission URL
+  // 5. Generate Google permission URL with Gmail + Calendar readonly scopes
   const authUrl = oauth2Client.generateAuthUrl({
     access_type: "offline",
     scope: [
       "https://www.googleapis.com/auth/gmail.readonly",
+      "https://www.googleapis.com/auth/calendar.readonly",
     ],
     prompt: "consent",
-    state:state,
+    state: state,
   });
 
   // 6. Redirect user to Google

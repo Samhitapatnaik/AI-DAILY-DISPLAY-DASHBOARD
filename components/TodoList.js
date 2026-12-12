@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useTodos } from "@/components/TodoContext";
 
 export default function TodoList() {
+  const { todos: tasks, addTodo, toggleTodo, deleteTodo } = useTodos();
   const [showInput, setShowInput] = useState(false);
   const [taskInput, setTaskInput] = useState("");
-  const [tasks, setTasks] = useState([]);
+  const [priorityInput, setPriorityInput] = useState("medium");
+  const [deadlineInput, setDeadlineInput] = useState("");
 
   // ADD TASK
   async function handleAddTask() {
@@ -13,105 +16,24 @@ export default function TodoList() {
       return;
     }
 
-    const response = await fetch("/api/todos", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        title: taskInput,
-      }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error(data.message);
-      return;
+    const success = await addTodo(taskInput, priorityInput, deadlineInput);
+    if (success) {
+      setTaskInput("");
+      setPriorityInput("medium");
+      setDeadlineInput("");
+      setShowInput(false);
     }
-
-    setTasks((prevTasks) => [...prevTasks, data.todo]);
-
-    setTaskInput("");
-    setShowInput(false);
-
-    // Tell ScheduleSection that todos changed
-    window.dispatchEvent(new Event("todosUpdated"));
   }
 
   // TOGGLE TASK COMPLETED
   async function handleToggleTask(todoId, currentStatus) {
-    const response = await fetch(`/api/todos/${todoId}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        completed: !currentStatus,
-      }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error(data.message);
-      return;
-    }
-
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task._id === todoId ? data.todo : task
-      )
-    );
-
-    // Tell ScheduleSection that todo completion changed
-    window.dispatchEvent(new Event("todosUpdated"));
+    await toggleTodo(todoId, currentStatus);
   }
 
   // DELETE TASK
   async function handleDeleteTask(todoId) {
-    const response = await fetch(`/api/todos/${todoId}`, {
-      method: "DELETE",
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error(data.message);
-      return;
-    }
-
-    setTasks((prevTasks) =>
-      prevTasks.filter((task) => task._id !== todoId)
-    );
-
-    // Tell ScheduleSection that todos changed
-    window.dispatchEvent(new Event("todosUpdated"));
+    await deleteTodo(todoId);
   }
-
-  // FETCH TASKS
-  useEffect(() => {
-    async function fetchTodos() {
-      try {
-        const response = await fetch("/api/todos", {
-          cache: "no-store",
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          console.error(data.message);
-          return;
-        }
-
-        setTasks(data.todos);
-      } catch (error) {
-        console.error("Failed to fetch todos:", error);
-      }
-    }
-
-    fetchTodos();
-  }, []);
 
   return (
     <div
@@ -206,19 +128,45 @@ export default function TodoList() {
                       task.completed
                     )
                   }
-                  className="h-4 w-4 cursor-pointer"
+                  className="h-4 w-4 cursor-pointer shrink-0"
                 />
 
-                {/* Task title */}
-                <span
-                  className={
-                    task.completed
-                      ? "text-[12px] text-faint line-through flex-1"
-                      : "text-[12px] text-ink flex-1"
-                  }
-                >
-                  {task.title}
-                </span>
+                {/* Task details */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className={
+                        task.completed
+                          ? "text-[12px] text-faint line-through truncate"
+                          : "text-[12px] text-ink truncate"
+                      }
+                    >
+                      {task.title}
+                    </span>
+
+                    {/* Priority badge */}
+                    {task.priority && (
+                      <span
+                        className={`text-[9px] font-mono px-1.5 py-0.2 rounded border ${
+                          task.priority === "high"
+                            ? "border-accent-red/30 text-accent-red bg-accent-red/5"
+                            : task.priority === "low"
+                            ? "border-border text-faint"
+                            : "border-accent-blue/30 text-accent-blue bg-accent-blue/5"
+                        }`}
+                      >
+                        {task.priority}
+                      </span>
+                    )}
+
+                    {/* Deadline badge */}
+                    {task.deadline && (
+                      <span className="text-[10px] font-mono text-faint">
+                        ⏰ {task.deadline}
+                      </span>
+                    )}
+                  </div>
+                </div>
 
                 {/* Delete button */}
                 <button
@@ -231,6 +179,7 @@ export default function TodoList() {
                     text-red-500
                     hover:opacity-70
                     transition-opacity
+                    shrink-0
                   "
                 >
                   Delete
@@ -261,6 +210,34 @@ export default function TodoList() {
                   "
                 />
 
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                  {/* Priority selector */}
+                  <div className="flex items-center gap-1.5 bg-background border border-border rounded-[8px] px-2.5 py-1.5">
+                    <span className="text-[11px] text-faint shrink-0">Priority:</span>
+                    <select
+                      value={priorityInput}
+                      onChange={(e) => setPriorityInput(e.target.value)}
+                      className="bg-transparent text-[11px] text-ink outline-none flex-1 cursor-pointer"
+                    >
+                      <option value="high" className="bg-surface text-ink">High</option>
+                      <option value="medium" className="bg-surface text-ink">Medium</option>
+                      <option value="low" className="bg-surface text-ink">Low</option>
+                    </select>
+                  </div>
+
+                  {/* Deadline input */}
+                  <div className="flex items-center gap-1.5 bg-background border border-border rounded-[8px] px-2.5 py-1.5">
+                    <span className="text-[11px] text-faint shrink-0">Due:</span>
+                    <input
+                      type="text"
+                      value={deadlineInput}
+                      onChange={(e) => setDeadlineInput(e.target.value)}
+                      placeholder="e.g. 2:00 PM or EOD"
+                      className="bg-transparent text-[11px] text-ink placeholder:text-faint outline-none w-full"
+                    />
+                  </div>
+                </div>
+
                 <div className="flex gap-2 mt-3">
                   <button
                     type="button"
@@ -282,6 +259,8 @@ export default function TodoList() {
                     onClick={() => {
                       setShowInput(false);
                       setTaskInput("");
+                      setPriorityInput("medium");
+                      setDeadlineInput("");
                     }}
                     className="
                       px-3.5 py-2

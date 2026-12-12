@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     }
 
     // Read request body
-    const { title } = await request.json();
+    const { title, priority, deadline } = await request.json();
 
     // Validate title before using trim()
     if (
@@ -27,6 +27,30 @@ export async function POST(request: Request) {
         { message: "Invalid Task Title" },
         { status: 400 }
       );
+    }
+
+    // Validate priority if provided
+    let cleanPriority: "high" | "medium" | "low" = "medium";
+    if (priority !== undefined) {
+      if (typeof priority !== "string" || !["high", "medium", "low"].includes(priority.toLowerCase())) {
+        return Response.json(
+          { message: "Invalid priority. Must be 'high', 'medium', or 'low'" },
+          { status: 400 }
+        );
+      }
+      cleanPriority = priority.toLowerCase() as "high" | "medium" | "low";
+    }
+
+    // Validate deadline if provided
+    let cleanDeadline = "";
+    if (deadline !== undefined && deadline !== null) {
+      if (typeof deadline !== "string" || deadline.length > 50) {
+        return Response.json(
+          { message: "Invalid deadline format" },
+          { status: 400 }
+        );
+      }
+      cleanDeadline = deadline.trim();
     }
 
     await connectDB();
@@ -64,6 +88,8 @@ export async function POST(request: Request) {
       title: cleanTitle,
       date: today,
       completed: false,
+      priority: cleanPriority,
+      deadline: cleanDeadline,
     });
 
     await todo.save();

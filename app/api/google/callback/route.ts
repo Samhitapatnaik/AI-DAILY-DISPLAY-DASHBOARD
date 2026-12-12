@@ -88,9 +88,14 @@ export async function GET(request: Request) {
   }
 
   // 14. Store Google account details under our user
+  // Preserve existing refreshToken if not returned in current grant
+  const refreshTokenToSave = tokens.refresh_token || dbUser.google?.refreshToken;
+
   dbUser.google = {
     email: googleEmail,
-    refreshToken: tokens.refresh_token,
+    refreshToken: refreshTokenToSave,
+    calendarConnected: true,
+    calendarEmail: googleEmail,
   };
 
   await dbUser.save();
@@ -99,7 +104,7 @@ export async function GET(request: Request) {
   cookieStore.delete("google_oauth_state");
 
   // 16. Success
-return NextResponse.redirect(
-    new URL("/integrations?gmail=connected",request.url)
-)
+  return NextResponse.redirect(
+    new URL("/integrations?google=connected", request.url)
+  );
 }

@@ -45,6 +45,8 @@ export default function IntegrationCard({
   }, []);
 
   function handleClick() {
+    if (connecting) return;
+
     // If already connected, open Manage dropdown
     if (status === "connected") {
       setMenuOpen((o) => !o);
@@ -52,51 +54,131 @@ export default function IntegrationCard({
     }
 
     setMenuOpen(false);
+    setConnecting(true);
 
-    // Real Gmail OAuth
-    if (name === "Gmail") {
+    // Real Google OAuth (Gmail & Calendar)
+    if (name === "Gmail" || name === "Google Calendar") {
       window.location.href = "/api/google/auth";
       return;
     }
 
-    // Other integrations remain mocked for now
-    setConnecting(true);
+    // Real GitHub OAuth
+    if (name === "GitHub") {
+      window.location.href = "/api/github/auth";
+      return;
+    }
 
+    // Real Notion OAuth
+    if (name === "Notion") {
+      window.location.href = "/api/notion/auth";
+      return;
+    }
+
+    // Other integrations remain mocked for now
     setTimeout(() => {
       setConnecting(false);
       onConnect?.(name);
     }, 900);
   }
 
- async function handleDisconnect() {
-  setMenuOpen(false);
+  async function handleDisconnect() {
+    setMenuOpen(false);
 
-  // Real Gmail disconnect
-  if (name === "Gmail") {
-    try {
-      const response = await fetch("/api/google/disconnect", {
-        method: "POST",
-      });
+    // Real Gmail disconnect
+    if (name === "Gmail") {
+      try {
+        const response = await fetch("/api/google/disconnect", {
+          method: "POST",
+        });
 
-      const data = await response.json();
+        const data = await response.json();
 
-      if (!response.ok) {
-        console.error("Disconnect failed:", data.message);
-        return;
+        if (!response.ok) {
+          console.error("Disconnect failed:", data.message);
+          return;
+        }
+
+        // Update UI immediately
+        onDisconnect?.(name);
+      } catch (error) {
+        console.error("Disconnect error:", error);
       }
 
-      // Update UI immediately
-      onDisconnect?.(name);
-    } catch (error) {
-      console.error("Disconnect error:", error);
+      return;
     }
 
-    return;
-  }
+    // Real Google Calendar disconnect
+    if (name === "Google Calendar") {
+      try {
+        const response = await fetch("/api/google/calendar/disconnect", {
+          method: "POST",
+        });
 
-  // Other integrations remain mocked
-  onDisconnect?.(name);
-}
+        const data = await response.json();
+
+        if (!response.ok) {
+          console.error("Disconnect failed:", data.message);
+          return;
+        }
+
+        // Update UI immediately
+        onDisconnect?.(name);
+      } catch (error) {
+        console.error("Disconnect error:", error);
+      }
+
+      return;
+    }
+
+    // Real GitHub disconnect
+    if (name === "GitHub") {
+      try {
+        const response = await fetch("/api/github/disconnect", {
+          method: "POST",
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          console.error("Disconnect failed:", data.message);
+          return;
+        }
+
+        // Update UI immediately
+        onDisconnect?.(name);
+      } catch (error) {
+        console.error("Disconnect error:", error);
+      }
+
+      return;
+    }
+
+    // Real Notion disconnect
+    if (name === "Notion") {
+      try {
+        const response = await fetch("/api/notion/disconnect", {
+          method: "POST",
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          console.error("Disconnect failed:", data.message);
+          return;
+        }
+
+        // Update UI immediately
+        onDisconnect?.(name);
+      } catch (error) {
+        console.error("Disconnect error:", error);
+      }
+
+      return;
+    }
+
+    // Other integrations remain mocked
+    onDisconnect?.(name);
+  }
 
   return (
     <div className="rounded-card border border-border bg-surface p-5 flex flex-col gap-4">

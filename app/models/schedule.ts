@@ -2,14 +2,14 @@ import mongoose from "mongoose";
 
 interface IScheduleItem {
   todoId: mongoose.Types.ObjectId;
-  time: string;
+  time?: string;
+  order?: number;
   task: string;
   priority: string;
   reason: string;
 }
 
 interface ISchedule {
- // todoId:mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
   date: string;
   schedule: IScheduleItem[];
@@ -18,12 +18,13 @@ interface ISchedule {
 
 const scheduleItemSchema = new mongoose.Schema<IScheduleItem>(
   {
-todoId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: "Todo",
-  required: true,
-},
-    time: { type: String, required: true },
+    todoId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Todo",
+      required: true,
+    },
+    time: { type: String, default: "" },
+    order: { type: Number, default: 1 },
     task: { type: String, required: true },
     priority: { type: String, required: true },
     reason: { type: String, required: true },

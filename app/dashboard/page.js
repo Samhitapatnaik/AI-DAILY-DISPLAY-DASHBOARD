@@ -3,23 +3,68 @@ import StatCard from "@/components/StatCard";
 import ScheduleSection from "@/components/ScheduleSection";
 import TodoList from "@/components/TodoList";
 import GmailCountCard from "@/components/GmailCountCard";
+import TaskStatsCard from "@/components/TaskStatsCard";
+import CalendarStatsCard from "@/components/CalendarStatsCard";
+import { TodoProvider } from "@/components/TodoContext";
 
 import { getUserFromToken } from "@/app/lib/auth";
+import { connectDB } from "@/app/lib/mongodb";
+import User from "@/app/models/user";
 import { redirect } from "next/navigation";
 
-import { briefing, stats } from "@/data/mock";
+import { stats } from "@/data/mock";
+
+function getFormattedDate() {
+  const options = {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  };
+  return new Date().toLocaleDateString("en-US", options);
+}
+
+function getTimeOfDayGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
 
 export default async function OverviewPage() {
-  const user = await getUserFromToken();
+  const tokenUser = await getUserFromToken();
 
-  if (!user) {
+  if (!tokenUser) {
     redirect("/login");
   }
+
+  let dbUser = null;
+  try {
+    await connectDB();
+    dbUser = await User.findById(tokenUser.userId).select("name gmail").lean();
+  } catch (error) {
+    console.error("Failed to load user profile for dashboard:", error);
+  }
+
+  const displayName = dbUser?.name || "there";
+  const userProfile = {
+    name: dbUser?.name || "User",
+    gmail: dbUser?.gmail || tokenUser.gmail || "",
+  };
+
+  const currentDate = getFormattedDate();
+  const greeting = getTimeOfDayGreeting();
+
+  // stats[0] is "Emails received today" (handled by GmailCountCard)
+  // stats[1] is "Tasks" (handled by TaskStatsCard)
+  // stats[2] is "Calendar events today" (now handled by CalendarStatsCard)
+  // stats[3] is "Important items"
+  const importantStat = stats[3];
 
   return (
     <AppShell
       title="Overview"
-      subtitle="Thursday, 3 September"
+      subtitle={currentDate}
+      user={userProfile}
     >
       {/* ───────────────── Welcome ───────────────── */}
       <section className="mb-8">
@@ -30,7 +75,7 @@ export default async function OverviewPage() {
             </p>
 
             <h2 className="font-display text-[24px] md:text-[30px] text-ink leading-tight tracking-tight">
-              Good afternoon, {briefing.greetingName}.
+              {greeting}, {displayName}.
             </h2>
 
             <p className="text-[14px] text-muted mt-2 max-w-[58ch] leading-relaxed">
@@ -51,33 +96,43 @@ export default async function OverviewPage() {
         </div>
       </section>
 
-      {/* ───────────────── Stats ───────────────── */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-  <div className="transition-transform duration-150 hover:-translate-y-[1px]">
-    <GmailCountCard />
-  </div>
+      <TodoProvider>
+        {/* ───────────────── Stats ───────────────── */}
+        <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+          <div className="transition-transform duration-150 hover:-translate-y-[1px]">
+            <GmailCountCard />
+          </div>
 
-  {stats.slice(1).map((stat) => (
-    <div
-      key={stat.label}
-      className="transition-transform duration-150 hover:-translate-y-[1px]"
-    >
-      <StatCard {...stat} />
-    </div>
-  ))}
-</section>
+          <div className="transition-transform duration-150 hover:-translate-y-[1px]">
+            <TaskStatsCard />
+          </div>
 
-      {/* ───────────────── Main Content ───────────────── */}
-      <section className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+          <div className="transition-transform duration-150 hover:-translate-y-[1px]">
+            <CalendarStatsCard />
+          </div>
 
-        {/* Schedule */}
-        
-          <ScheduleSection />
+          {importantStat && (
+            <div
+              key={importantStat.label}
+              className="transition-transform duration-150 hover:-translate-y-[1px]"
+            >
+              <StatCard {...importantStat} />
+            </div>
+          )}
+        </section>
 
-        {/* Today's To-Do List */}
-        <TodoList />
+        {/* ───────────────── Main Content ───────────────── */}
+        <section className="grid grid-cols-1 lg:grid-cols-5 gap-5">
 
-      </section>
+          {/* Schedule */}
+          
+            <ScheduleSection />
+
+          {/* Today's To-Do List */}
+          <TodoList />
+
+        </section>
+      </TodoProvider>
 
       {/* ───────────────── AI Hint ───────────────── */}
       <section className="mt-5">

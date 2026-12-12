@@ -10,8 +10,20 @@ import {
 import { useTheme } from "./ThemeProvider";
 import ProfileMenu from "./ProfileMenu";
 
-export default function TopBar({ title, subtitle, onMenu }) {
+export default function TopBar({ title, subtitle, onMenu, user }) {
   const { dark, toggle } = useTheme();
+
+  const userName = user?.name || "";
+  const userEmail = user?.gmail || "";
+  const initials = userName
+    ? userName
+        .split(" ")
+        .map((n) => n[0])
+        .filter(Boolean)
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "—";
 
   return (
     <header
@@ -172,31 +184,31 @@ export default function TopBar({ title, subtitle, onMenu }) {
 
         {/* Profile */}
         <ProfileMenu
-          name="Samhita"
-          email="samhita@gmail.com"
+          name={userName}
+          email={userEmail}
           align="bottom"
-         trigger={
-  <div
-    className="
-      w-8 h-8
-      rounded-full
-      bg-gradient-to-br
-      from-accent-blue
-      to-accent-purple
-      flex items-center justify-center
-      text-[11px]
-      text-white
-      font-medium
-      ring-2
-      ring-surface
-      hover:scale-[1.03]
-      transition-transform
-    "
-    aria-label="Open profile menu"
-  >
-    SP
-  </div>
-}
+          trigger={
+            <div
+              className="
+                w-8 h-8
+                rounded-full
+                bg-gradient-to-br
+                from-accent-blue
+                to-accent-purple
+                flex items-center justify-center
+                text-[11px]
+                text-white
+                font-medium
+                ring-2
+                ring-surface
+                hover:scale-[1.03]
+                transition-transform
+              "
+              aria-label="Open profile menu"
+            >
+              {initials}
+            </div>
+          }
         />
       </div>
     </header>

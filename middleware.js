@@ -11,7 +11,14 @@ export function middleware(request) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/integrations/:path*",
+    "/alerts/:path*",
+    "/agent/:path*",
+    "/briefing/:path*",
+    "/settings/:path*",
+  ],
 };
 
 /* 
